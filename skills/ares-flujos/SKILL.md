@@ -15,7 +15,7 @@ Para saber qué hace cada nodo y cómo se conectan, usa la skill `ares-nodos`; p
 2. `describe_node_types`: llámala ANTES de armar un nodo; trae el `config` exacto de cada tipo y qué bloquea publicar.
 3. `describe_prompt_layers`: llámala ANTES de escribir o corregir cualquier instrucción de IA.
 4. `edit_flow` (o `create_draft` + `edit_draft`) para nodos y `update_flow_settings` para los ajustes del flujo: nunca edites producción directo; todo pasa por un borrador.
-5. `validate_flow` y `simulate_flow`: valida y prueba. El simulador usa la IA real y gasta la clave de IA de la organización.
+5. `validate_flow` y `simulate_flow`: valida y prueba. El simulador usa la IA real y gasta la clave de IA de la organización. Prueba el flujo COMPLETO, una acción por llamada según `waitingFor`: `payment` → `receipt` (`validated`, `rejected`, `pending_manual_review`, `amount_mismatch`; sin imagen); `delay` → `skipWait`; `reply` → `message` o `buttonReplyId`; `ai` → `message`, o `forceExit` con el handle de una salida.
 6. `diff_flow` y solo entonces `publish_flow`. Si `update_flow_settings` devolvió `driftFromLive` con campos, el borrador ya existía con valores distintos a los del flujo vivo: revísalo con `get_flow` del borrador y confírmalo con la persona antes de publicar. Si algo sale mal: `list_versions` y `restore_version`.
 7. Ya publicado: `set_post_flow_ai` si la persona quiere que la IA hable solo dentro del nodo «Agente de IA» (`node_only`); actúa sobre el flujo vivo y falla si no hay nodo de IA conectado.
 
@@ -61,7 +61,7 @@ Fuera de tu alcance: activar o desactivar el flujo, asignarlo a un bot y cambiar
 ## Qué hace el sistema por su cuenta
 
 - No inyecta productos al prompt: los datos del negocio los escribe la persona, en el flujo o en las preguntas frecuentes.
-- Si la IA no puede responder (clave rota, proveedor caído), el cliente no recibe texto automático y la conversación pasa a revisión humana.
+- Si la IA del agente no puede responder (clave rota, proveedor caído), el cliente no recibe texto automático y la conversación pasa a revisión humana. En «Opciones» (`ai_understand`), «Capturar datos» (`ai_check.understand`) y «Confirmar datos» (`confirm_vars`) la IA solo contesta dudas o correcciones; si no responde, no guarda nada y sale un texto fijo.
 - Un nodo «Agente de IA» sin la salida de tiempo agotado (`timeout`) conectada no se puede publicar, salvo que use espera sin límite.
 - «Esperar respuesta» (`wait_reply`) no contesta nada, pero si su salida `next` lleva directo (sin pausa) a un «Agente de IA», ese agente contesta el mismo mensaje de la persona como su primer turno. Con pausa en esa conexión, el agente responde al siguiente mensaje.
 - Al agotar el máximo de intercambios (`max_turns`, 2–20, por defecto 6), el nodo «Agente de IA» sigue por la salida `max_turns` («Demasiados intentos») si está conectada; si no, el cliente no recibe respuesta y la conversación pasa a revisión manual. Conéctala a un nodo de mensaje y luego a `handoff_agent` para avisar al cliente. `max_turns` y `timeout` son salidas del sistema: no las elige la IA.

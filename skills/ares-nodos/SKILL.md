@@ -22,10 +22,11 @@ Un flujo es un grafo: **nodos** unidos por **conexiones**. Cada conexión sale d
 | Enviar              | `message`, `remarketing_template`        | Mandan contenido o una plantilla         |
 | Preguntar con ramas | `question`, `choice`, `carousel`         | Preguntan y siguen por la respuesta      |
 | Recoger datos       | `capture`                                | Piden datos y los guardan en `var.*`     |
+| Revisar el pedido   | `confirm_vars`                           | Muestra un resumen y deja corregirlo     |
 | Esperar texto libre | `wait_reply`                             | Espera lo que escriba la persona         |
 | IA                  | `ai_checkpoint`, `ai_generate`           | La IA conversa o genera texto e imágenes |
 | Decidir sin IA      | `condition`                              | Bifurca por etiquetas, etapa o variables |
-| Efectos             | `tag_action`, `capi_event`               | Etiquetan o reportan a Meta, y siguen    |
+| Efectos             | `tag_action`, `capi_event`, `clear_vars` | Etiquetan, reportan, borran, y siguen    |
 | Cobro               | `wait_payment`                           | Esperan un comprobante y lo validan      |
 | Cierre              | `handoff_agent`                          | Pasan la conversación al equipo          |
 
@@ -50,7 +51,9 @@ Un flujo es un grafo: **nodos** unidos por **conexiones**. Cada conexión sale d
 
 - **Hace:** pregunta con 2 a 10 opciones (botones hasta 3; lista o botones partidos de 4 a 10). Sigue por la salida cuyo id es la opción elegida.
 - **Úsalo para:** alternativas de negocio («plan mensual», «plan anual», «no me interesa»).
-- **Salidas:** una por opción (el id es el slug de la etiqueta), `unclear` (siempre debe estar conectada) y `no_response` (si fijas tiempo de espera).
+- **Guardar la respuesta:** `save_var` (nombre sin `var.`) deja en `var.<nombre>` el texto del botón elegido o, si nada coincide, lo que escribió la persona. Sin `save_var` la respuesta no se guarda ni llega a una «Tarea externa».
+- **Entender lo que escribe (`ai_understand`, solo con `save_var`):** un botón o la opción escrita exacta valen sin IA; lo demás lo juzga la IA de la organización. Una respuesta propia se guarda y sale por `own_answer`; una duda se contesta sin guardar nada; si es ambiguo o la IA no responde, tampoco guarda. `answer_rule` (hasta 300 caracteres) dice qué cuenta como respuesta y `max_retries` (0 a 5, por defecto 2) cuántas veces insiste.
+- **Salidas:** una por opción (el id es el slug de la etiqueta), `unclear` (sin `ai_understand`, siempre conectada) y `no_response` (si fijas tiempo de espera). Con `ai_understand` se suman `own_answer` («Respondió con sus palabras · se guardó su texto») y `unclear` pasa a ser «Necesita ayuda»: se usa al agotar intentos y, sin conectar, la conversación pasa a una persona.
 
 ### Media en los nodos
 
@@ -76,11 +79,20 @@ Un flujo es un grafo: **nodos** unidos por **conexiones**. Cada conexión sale d
 
 ### `capture` — capturar datos
 
-- **Hace:** pide uno o varios datos (de 1 a 10 campos: texto, número, teléfono, correo, fecha u opción), los valida y los guarda como variables `var.<nombre>`. Esas variables se usan en `condition` («Variables») y como `{{var.nombre}}` en `message`, `question`, `choice` y `wait_reply`.
-- **Modos:** `one_by_one` (por defecto): un campo a la vez, sin IA. `ai_extract`: una pregunta abierta y la IA de la organización saca los campos del texto; lo que falta se pide después (si no hay clave de IA, cae a uno por uno).
+- **Hace:** pide uno o varios datos (de 1 a 10 campos: texto, número, teléfono, correo, fecha, opción o foto), los valida y los guarda como variables `var.<nombre>`. Esas variables se usan en `condition` («Variables») y como `{{var.nombre}}` en `message`, `question`, `choice` y `wait_reply`.
+- **Modos:** `one_by_one` (por defecto): un campo a la vez, sin IA salvo en los campos con `ai_check`. `ai_extract`: una pregunta abierta y la IA de la organización saca los campos del texto; lo que falta se pide después (si no hay clave de IA, cae a uno por uno).
 - **Úsalo para:** nombre, teléfono, ciudad, correo, fecha o una opción que vas a usar más adelante. Para esperar texto libre sin guardar nada, `wait_reply`; para conversar con herramientas, `ai_checkpoint`.
 - **Salidas:** `next` (todo lo obligatorio guardado), `invalid` (intentos agotados; OBLIGATORIA si hay un campo obligatorio: sin ella no se publica) y `no_response` (solo si fijas `giveup_delay_minutes`).
-- **Ojo:** una nota de voz cuenta como texto; una imagen o un botón no. Un dato sin valor deja el `{{var.x}}` vacío y hace falsa la condición que lo use. Se puede reintentar de 0 a 5 veces (`max_retries`).
+- **Validar y entender con IA (`fields[].ai_check`, en campos de texto o foto):** `{ enabled, rule?, understand? }`. Sin `understand` (solo texto) la IA rechaza valores que no son el dato y, si no responde, el valor se guarda. Con `ai_check.understand` (modo `one_by_one`), una duda se contesta; ante duda o IA caída no guarda nada y cuenta un intento; agotados, sale por `invalid`. En un campo de foto solo atiende lo escrito: nunca guarda texto.
+- **Ojo:** una nota de voz cuenta como texto; un botón no, y una imagen solo cuenta en un campo de tipo foto (`image`). Un dato sin valor deja el `{{var.x}}` vacío y hace falsa la condición que lo use. Se puede reintentar de 0 a 5 veces (`max_retries`).
+
+### `confirm_vars` — «Confirmar datos»
+
+- **Hace:** al llegar escribe un resumen (`intro` más una línea «rótulo: valor» por cada dato de `items`) con los botones «Todo está bien» y «Corregir». Si la persona escribe un cambio, la IA lo entiende, actualiza la variable y repite el resumen; una duda se contesta. Escribir exactamente el texto de un botón no gasta IA.
+- **Úsalo para:** revisar un pedido personalizado antes de producirlo.
+- **Salidas:** `confirmed` («la persona aprobó o venció el tiempo»; obligatoria) y `needs_help` (no se resolvió o la IA no responde; sin conectar, pasa a una persona).
+- **Ajustes clave:** `intro` (hasta 1000 caracteres), `items` (1 a 10: `var` sin prefijo y única, `label` de hasta 60, `allow_photo_change` solo en fotos), `auto_confirm_minutes` (1 a 1440, por defecto 30) y `max_retries` (0 a 5, por defecto 2).
+- **Ojo:** si no responde, se confirma solo al vencer el tiempo; ese tiempo se reinicia en cada turno que no sale del nodo y no corre con la conversación en revisión. Un resumen de más de 1024 caracteres sale como texto y luego los botones con «¿Está todo bien?».
 
 ### `ai_checkpoint` — «Agente de IA»
 
@@ -103,8 +115,8 @@ Un flujo es un grafo: **nodos** unidos por **conexiones**. Cada conexión sale d
 
 - **Hace:** llama por webhook firmado a TU servidor (URL `webhook_url`) y deja la conversación esperando en el nodo. Tu agente produce los archivos (video, PDF, imagen, audio), los sube por MCP y cierra la tarea; la plataforma los envía a la persona y el flujo sigue por `ok`. La conversación no sale del flujo, así que los pagos se siguen validando solos.
 - **Úsalo para:** entregar algo que genera un servidor propio: un video personalizado tras el pago, o una imagen con el nombre de la persona antes de pagar. No sirve para generar con los proveedores de la plataforma (usa `ai_generate`).
-- **Salidas:** `ok`, `error` y `timeout`. Conecta siempre `error` y `timeout`: sin conectar, la conversación pasa a revisión del equipo con una nota del motivo y queda marcada como entrega fallida.
-- **Ajustes clave:** `webhook_url` (https), `wait_message` (aviso mientras espera, admite `{{var.*}}`), `timeout_minutes` (1-60, por defecto 10), `busy_notice` y `busy_message` (qué responder si la persona escribe mientras espera).
+- **Salidas:** `ok`, `error` y `timeout`; hablan de la **creación**. `ok`: todo creado y enviado. `error`: no se pudo crear. `timeout`: no se creó a tiempo. Conecta siempre `error` y `timeout`: sin conectar, la conversación pasa a revisión del equipo con una nota del motivo y queda marcada como entrega fallida. Si falla el **envío** de lo ya creado no sigue ninguna salida: entrega fallida, pasa a una persona (sin texto al cliente) y ella usa «Reintentar», que no reanuda el flujo.
+- **Ajustes clave:** `webhook_url` (https), `wait_message` (aviso mientras espera, admite `{{var.*}}`), `timeout_minutes` (1-240, por defecto 10), `busy_notice` y `busy_message` (qué responder si la persona escribe mientras espera).
 - **Ojo:** el secreto del webhook se genera en Ajustes → Integraciones (solo owner/admin, se muestra una vez). Los archivos subidos viven 3 días. Al compartir un flujo se quita la URL del webhook. Cómo debe responder el agente: skill `ares-tarea-externa`.
 
 ### `condition` — bifurcación sin IA
@@ -119,6 +131,12 @@ Un flujo es un grafo: **nodos** unidos por **conexiones**. Cada conexión sale d
 - **Hace:** agrega o quita una etiqueta del contacto y sigue por `next`. Sin IA ni pausa.
 - **Úsalo para:** segmentar y, más adelante, decidir con `condition`.
 - **Ojo:** la etiqueta debe existir en la organización. Sin etiqueta elegida no hace nada, y no avisa.
+
+### `clear_vars` — borrar datos guardados
+
+- **Hace:** deja vacías las variables de `vars` (nombres sin `var.`) y sigue por `next`. No escribe nada a la persona.
+- **Úsalo para:** empezar un pedido nuevo en el mismo chat (un segundo producto personalizado) sin heredar datos del anterior. Ponlo antes de volver a preguntar. Para reemplazar un dato no hace falta: `capture` y `choice` sobrescriben.
+- **Ojo:** elige solo datos que el flujo vuelve a pedir después; lo que borres y no se repregunte queda sin valor. Sin variables elegidas no se publica.
 
 ### `capi_event` — avisar a Meta que pasó algo valioso
 
@@ -155,7 +173,7 @@ Un flujo es un grafo: **nodos** unidos por **conexiones**. Cada conexión sale d
    - `{ "op": "add_edge", "tempId": "e1", "fromNodeId": "n1", "fromHandle": "next", "toNodeId": "n2" }` (opcional `delaySeconds`)
    - `{ "op": "patch_node", "nodeId": "…", "config": {…} }`, `{ "op": "delete_node", "nodeId": "…" }`, `{ "op": "delete_edge", "edgeId": "…" }`, `{ "op": "patch_edge", "edgeId": "…", "delaySeconds": 5 }`, `{ "op": "move_node", "nodeId": "…", "positionX": 0, "positionY": 0 }`
    - Un `add_edge` del mismo lote puede usar el `tempId` de un `add_node` anterior. Si dudas de la forma, manda `graphOps: []` primero y revisa con `get_flow`.
-4. En una cadena lineal, las posiciones pueden ser todas 0; en ramas, separa los nodos verticalmente para que se lean en el editor.
+4. Posiciones: puedes omitirlas. Si un nodo agregado o movido queda encimado, el servidor ordena el flujo (responde `arranged`; relee `get_flow`). Manda nodos y conexiones en el mismo lote; si usaste varios lotes, o la persona pide ordenarlo, llama `arrange_flow` (solo cambia posiciones, en el borrador).
 5. Escribe cada texto con las palabras exactas de la persona; nunca dejes marcadores como «TODO» o «texto aquí».
 6. `get_flow` y cuenta los nodos contra tu lista. Luego `validate_flow`, `simulate_flow`, `diff_flow` y `publish_flow` (ver `ares-flujos`).
 
@@ -167,6 +185,8 @@ Un flujo es un grafo: **nodos** unidos por **conexiones**. Cada conexión sale d
 
 **Premiar por monto.** `wait_payment` → `validated` → `condition` con regla de variables sobre `pago.ultimo.monto` → `message` distinto por rama, y `fallback` al mensaje estándar.
 
+**Pedido personalizado.** `choice` con `save_var` y `ai_understand` (botones y `own_answer` al siguiente paso) → `capture` con `ai_check.understand` en cada dato de texto o foto (`invalid` → `message` → `handoff_agent`) → `confirm_vars` con esos datos en `items` (`confirmed` sigue; `needs_help` → `message` → `handoff_agent`) → `external_task` o `ai_generate`. Si el producto se cobra, pon `wait_payment` donde corresponda y prueba con `simulate_flow` una duda, una respuesta propia y una corrección.
+
 **Pedir datos y usarlos.** `message` → `capture` (nombre, teléfono, ciudad) → `next` a un `message` con `{{var.nombre}}` · `invalid` → `message` → `handoff_agent`. Con `condition` sobre `var.ciudad` puedes separar por zona.
 
 **Mostrar planes con imagen.** `carousel` con una tarjeta por plan y un botón `reply` por tarjeta → cada botón a su `message` o a `wait_payment`; `unclear` a un `message` que pida pulsar un botón y de vuelta al carrusel o a `handoff_agent`.
@@ -175,13 +195,14 @@ Un flujo es un grafo: **nodos** unidos por **conexiones**. Cada conexión sale d
 
 ## Errores comunes
 
-- Dejar sin conectar `timeout` del agente de IA, `unclear` de `choice` o `carousel`, `invalid` de `capture` (con campos obligatorios) o `fallback` de `condition`: bloquea publicar.
+- Dejar sin conectar `timeout` del agente de IA, `unclear` de `choice` (sin `ai_understand`) o `carousel`, `invalid` de `capture` (con campos obligatorios), `confirmed` de `confirm_vars` o `fallback` de `condition`: bloquea publicar.
 - Poner `capi_event` al inicio del flujo.
 - Armar un flujo desde cero cuando existe uno parecido: duplícalo con `duplicate_flow`.
 - Escribir cuentas, CLABE o números de pago como texto plano sin que la persona lo haya pedido: usa `copy_buttons`.
 - Mezclar espera sin límite con tiempos límite o salidas de «sin respuesta».
 - Usar `question` para más de dos opciones.
-- Usar `{{var.x}}` o una condición de variables sin un `capture` antes que guarde ese dato.
+- Usar `{{var.x}}` o una condición de variables sin un `capture` o un `choice` con `save_var` antes que guarde ese dato.
+- Volver a pedir un pedido en el mismo chat sin `clear_vars`: los datos que no se repreguntan siguen con el valor anterior.
 - Describir las ramas en el texto de la IA: las ramas se dibujan con salidas.
 
 Para el nodo «Agente de IA» y las utilidades, usa la skill ares-nodos-ia.

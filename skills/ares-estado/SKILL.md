@@ -13,17 +13,27 @@ Todas las tools de esta skill son de lectura: sirven a cualquier rol y no cambia
 | ----------------------------------------------- | ------------------------------ |
 | Ventas de hoy                                   | `get_daily_stats`              |
 | Pagos por revisar, validados o rechazados       | `get_payments`                 |
-| Chats que esperan respuesta o están en revisión | `get_conversations`            |
+| Qué pendientes hay y cuántos son                | `get_attention_queue`          |
+| Buscar o filtrar chats (etapa, anuncio, bot)    | `get_conversations`            |
 | Si los bots están conectados y su calidad       | `get_whatsapp_instance_status` |
 | Qué flujos hay y cuáles están activos           | `list_flows`                   |
+
+## Pendientes (`get_attention_queue`)
+
+- «¿Qué requiere atención del equipo?»: llama `get_attention_queue {}`. `counts` trae `reply`, `payment`, `delivery`, `total` (conversaciones distintas) y `with_team`; son los totales: no hace falta contar filas.
+- `reply` = «Te toca»: en revisión y el cliente escribió después de la última vez que una persona atendió. Los envíos automáticos no la apagan, tampoco la entrega tardía de una tarea externa. `payment` = pago por revisar, en cualquier etapa. `delivery` = entrega fallida. `with_team` = en revisión sin «Te toca»: solo sale al pedirlo con `kind` y no suma en `total`.
+- Orden: actividad más reciente primero, sin límite de días. Cada fila trae `kinds`, `waiting_since` (desde cuándo espera) y `handoff_reason` (por qué pasó a una persona; la tool explica cada código, `null` = sin motivo).
+- Siguiente página: el mismo `kind`, `cursorAt: nextCursor.at` y `cursorId: nextCursor.id`; `nextCursor` `null` = no hay más. `pageSize` de 1 a 50 (por defecto 20).
+- Para responder o marcar como atendido, usa la skill `ares-atencion`.
 
 ## Conversaciones (`get_conversations`)
 
 - Filtra por `state` con la etapa exacta: `nuevo`, `en_flujo`, `flujo_terminado`, `revision_manual`, `revision_agente`, `en_ai`, `esperando_pago`, `pago_confirmado`, `en_remarketing`.
-- «¿Qué requiere atención del equipo?»: `state` = `revision_manual` o `revision_agente` (una llamada por etapa), más `unanswered: true` para los que nadie ha contestado y `hasUnread: true` para los no leídos.
-- «¿A quién no se le entregó?»: `deliveryIssue: "any"` trae solo las conversaciones con una entrega fallida (o un código: `external_task_error`, `external_task_timeout`, `payment_delivery_failed`, `ai_batch_undelivered`). Cada item trae `deliveryIssue` (`{ code, at, detail }` o `null`). Es una marca aparte de la etapa: la conversación puede seguir en `en_flujo` o `esperando_pago`. Cuando ya se entregó a mano (o se decidió no entregar), `clear_delivery_issue { conversationId }` (propietario o administrador) quita la marca; no envía nada ni cambia la etapa.
-- Otros filtros: `flowId`, `fromAd` (llegaron por anuncio), `adName`, `search`, `instanceId` (el bot).
-- Pagina por cursor: la respuesta trae `hasMore`; para la siguiente página pasa `cursorUpdatedAt` y `cursorId` del último item. No hay total exacto: no lo inventes, di «hay más» o cuenta lo que trajiste.
+- `needs_reply` en cada fila = «Te toca». `hasUnread: true` trae los no leídos; `unanswered: true`, los que escribieron en las últimas 24 horas y recibieron menos de dos mensajes después; `paymentReview: true`, los que tienen un pago por revisar.
+- «¿A quién no se le entregó?»: `deliveryIssue: "any"` trae solo las conversaciones con una entrega fallida (o un código: `external_task_error`, `external_task_timeout`, `payment_delivery_failed`, `ai_batch_undelivered`). Cada item trae `deliveryIssue` (`{ code, at, detail }` o `null`). Es una marca aparte de la etapa: la conversación puede seguir en `en_flujo` o `esperando_pago`.
+- Otros filtros: `flowId`, `paid` (`with` o `without` venta), `fromAd` (llegaron por anuncio), `adName`, `search`, `instanceId` (el bot).
+- `compact: true` trae filas cortas (contacto, etapa, última actividad y mensaje, no leídos, marcas y motivo): úsalo para repasar muchas.
+- Pagina por cursor: la respuesta trae `hasMore` y `nextCursor`; para la siguiente página reenvía sus campos `cursorUpdatedAt` y `cursorId` (`nextCursor` `null` = no hay más). Esta lista no trae total: no lo inventes, di «hay más» o cuenta lo que trajiste.
 - `pageSize` por defecto 20: sube el valor si necesitas contar, pero no pidas todo el historial.
 
 ## Pagos (`get_payments`)

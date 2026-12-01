@@ -11,7 +11,7 @@ El nodo «Tarea externa» de un flujo llama a tu servidor y deja la conversació
 
 `POST` a la URL del nodo, `Content-Type: application/json`, con las cabeceras `X-Ares-Task-Id` y `X-Ares-Signature: t=<unix>,v1=<hex>`.
 
-Cuerpo: `event` (`external_task.created`), `task_id`, `created_at`, `expires_at`, `flow {id,name}`, `node_id`, `conversation_id`, `bot_id`, `contact {phone}`, `vars` (variables del flujo) y `payment {id,amount,currency,validated_at}` o `null`.
+Cuerpo: `event` (`external_task.created`), `task_id`, `created_at`, `expires_at`, `flow {id,name}`, `node_id`, `conversation_id`, `bot_id`, `contact {phone}`, `vars` (variables con valor: de «Capturar datos», «Opciones» con respuesta guardada y «Generar con IA»; las vacías no se envían) y `payment {id,amount,currency,validated_at}` o `null`.
 
 Responde **2xx de inmediato** y trabaja después. Cualquier otra respuesta (o un error de red tras un reintento) marca la tarea como fallida y el flujo sale por «error». Si ya recibiste ese `task_id`, ignóralo.
 
@@ -40,7 +40,7 @@ def verify(raw: bytes, header: str, secret: str) -> bool:
 
 ## 3. Orden de llamadas (tools MCP, rol `agent`)
 
-1. Por **cada archivo**: `request_task_upload` con `{ taskId, filename, mimeType, sizeBytes }`. Devuelve `{ key, uploadUrl, headers, expiresInSeconds }`.
+1. Por **cada archivo**: `request_task_upload` con `{ taskId, filename, mimeType, sizeBytes }`. Devuelve `{ key, uploadUrl, headers, expiresInSeconds }`. Con varios archivos usa `request_task_uploads` y pide hasta 15 de una vez.
 2. `PUT` de los bytes a `uploadUrl` con el **mismo** `Content-Type` que declaraste. La URL dura 10 minutos.
 3. Una sola vez: `complete_external_task` con `{ taskId, outcome, messages?, vars?, errorNote? }`.
 
@@ -50,7 +50,7 @@ Ejemplo de cierre correcto: sube un mp4, luego `complete_external_task` con `out
 
 ## 4. Topes
 
-- Hasta 10 archivos por tarea y 10 mensajes por cierre. Texto ≤ 4096, `caption` ≤ 1024, `filename` ≤ 200.
+- Hasta 15 archivos distintos y 15 mensajes por cierre. Texto ≤ 4096, `caption` ≤ 1024, `filename` ≤ 200.
 - Hasta 20 `vars`: nombre `^[a-z][a-z0-9_]{0,39}$`, valor ≤ 1000. `errorNote` ≤ 500.
 - Imagen jpeg, png o webp: 10 MB. Video mp4 (no QuickTime): 50 MB. Audio mpeg, ogg o mp4: 16 MB. Documento pdf: 50 MB.
 - En un bot de Meta Cloud el video no puede pasar de 16 MB.
@@ -60,12 +60,15 @@ Si un archivo falla en `complete_external_task`, la respuesta indica el índice 
 
 ## 5. Vencimiento y errores
 
-- La tarea tiene un plazo (`expires_at`, por defecto 10 minutos). Pasado el plazo la plataforma sigue por «timeout» y un cierre tardío devuelve «La tarea venció».
-- Si la conversación ya avanzó (la tomó una persona, cambió de flujo o se reinició), `complete_external_task` responde `discarded`: nada se entregará. Si aún quieres escribirle a la persona, usa `send_message` en revisión y luego `clear_delivery_issue`.
+- La tarea tiene un plazo (`expires_at`, por defecto 10 minutos; el nodo admite de 1 a 240). Pasado el plazo la plataforma sigue por «timeout».
+- Si vas a tardar más, antes de que venza llama a `extend_external_task` con `{ taskId, minutes }` (1 a 120 por llamada). La tarea no puede pasar de 6 horas desde que se creó.
+- **Entrega tardía:** cuando la tarea ya salió por «timeout», `complete_external_task` con `outcome: "ok"` y `messages` los envía directo al chat, sin reanudar el flujo, quita la marca de entrega fallida y responde `delivered_late`. Sube los archivos con `request_conversation_upload` (valen también los ya subidos para la tarea). Si falla a mitad, repite la llamada con la **misma** lista: continúa donde quedó. Si responde «por confirmar» (un mensaje pudo haber salido), **no** repitas: una persona lo decide con «Reintentar». Cuenta como envío automático: no saca el chat de «Te toca». Sin mensajes, con `error`, o justo al vencer (antes de que la plataforma cierre la tarea), responde «La tarea venció».
+- Si la conversación ya avanzó (la tomó una persona, cambió de flujo o se reinició), `complete_external_task` responde `discarded`: nada se entregará. Si aún quieres escribirle a la persona, usa `send_message` (funciona en cualquier etapa) y luego `clear_delivery_issue`.
 - Si no puedes producir el resultado, cierra con `outcome: "error"` y una `errorNote` breve y clara: el flujo sale por «error» y la nota queda para el equipo.
+- Las salidas del nodo hablan de la **creación**: «ok» es todo creado y enviado, «error» es que no se pudo crear y «timeout» que no se creó a tiempo. Si falla el **envío** de lo que entregaste, el flujo no sigue ninguna salida: el chat queda con entrega fallida (`external_task_error`), pasa a una persona y ella usa «Reintentar». No lo regeneres ni lo mandes con `send_message`.
 - `complete_external_task` es **idempotente**: el primer cierre gana y repetirlo devuelve `already_completed` sin efecto; `discarded` significa que la conversación ya no espera la tarea. Si responde «Inténtalo de nuevo», repite la misma llamada sin miedo.
 
-Si la tarea vence o cierras con error, la conversación queda marcada (`deliveryIssue` = `external_task_timeout` o `external_task_error`). Para encontrar a quién no se le entregó, usa `get_conversations` con `deliveryIssue: "any"`. Cuando ya se lo entregaste con `send_message` (o decides no hacerlo), llama a `clear_delivery_issue { conversationId }` (propietario o administrador) para quitar la marca y que la lista siga siendo una lista de pendientes.
+Si la tarea vence o cierras con error, la conversación queda marcada (`deliveryIssue` = `external_task_timeout` o `external_task_error`). Para encontrar a quién no se le entregó, usa `get_conversations` con `deliveryIssue: "any"`. Cuando ya se lo entregaste con `send_message` (o decides no hacerlo), llama a `clear_delivery_issue { conversationId }` (rol agente o superior) para quitar la marca y que la lista siga siendo una lista de pendientes.
 
 ## 6. Archivos
 
