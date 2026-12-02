@@ -1,0 +1,38 @@
+---
+name: ares-resume-conversation
+description: Usa esta skill cuando debas retomar el flujo de una conversación que quedó detenida o a la que el cliente no recibió lo que seguía (bot caído, mensaje no entregado, pago validado fuera de la plataforma). Explica cómo usar get_resume_options y continue_flow, qué mostrar a la persona antes de enviar y los casos límite.
+---
+
+# Retomar el flujo de una conversación
+
+`continue_flow` envía mensajes REALES al cliente desde un nodo del flujo. Es una tool crítica: no tiene bloqueos por cobro abierto, tarea pendiente ni pago en revisión, igual que el botón del dashboard. A veces el bot falla o el pago se validó en otro lado, y reenviar desde un nodo es el arreglo. Por eso la responsabilidad es de la persona: tu trabajo es MOSTRARLE qué se envió y qué no, y dejar que decida.
+
+## Procedimiento
+
+1. Llama SIEMPRE `get_resume_options` y `get_conversation_messages` (últimos primero). Lo que el cliente REALMENTE recibió manda sobre el recorrido: el recorrido puede faltar o no anotar el primer nodo de un arranque manual.
+2. Muestra a la persona, en pocas líneas: dónde está el cliente, qué mensajes ya recibió, qué enviaría cada opción (`sends.texts`, cuántos mensajes, pausas, pasos automáticos y dónde se detiene), qué repetiría (`repeats`) y los avisos de la situación: `pendingTasks`, `paymentsToReview`, `pendingDeliveries` y la pregunta o espera abierta (`open`). Di claramente qué NO se enviará.
+3. Si el cliente dejó una pregunta sin atender, respóndela antes con `send_message`.
+4. Si `humanAttending` es verdadero: no retomes. Solo si corresponde, `close_conversation` (equivale a «Reanudar bot»; NO continúa el flujo) y vuelve al paso 1.
+5. Prefiere la opción recomendada (`recommendedId`). La recomendación es conservadora: nunca sale de un nodo que espera al cliente o algo externo. Si no hay recomendada, hay repetidos, el recorrido es desconocido o la persona quiere otra opción: pídele confirmación ANTES y usa `allowRepeat: true` con un `reason` claro de 10 a 300 caracteres.
+6. Llama `continue_flow` con el `stateToken` recién leído, el `optionId` elegido y, si aplica, `allowRepeat` y `reason`. Si responde `state_changed`, vuelve al paso 1: no reintentes a ciegas.
+7. Informa siempre qué hiciste: la opción, cuántos mensajes, y que `started` NO significa entregado (revisa después con `get_conversation_messages`). `queued` es una tarea externa en cola.
+
+## Errores
+
+`state_changed` (la conversación cambió: relee), `human_attending`, `blocked:<motivo>` (bot silenciado, pausado, bloqueado o caído, ventana vencida, flujo archivado o inactivo, sin flujo, organización suspendida), `task:<motivo>` (la tarea externa no se puede continuar), `repeats_need_reason`, `rate_limited` (una retomada por conversación cada 5 minutos: espera, no insistas), `not_found`, `forbidden` (solo propietario o administrador).
+
+## Casos límite
+
+- Ventana de envío vencida: 24 horas en Meta, 7 días en QR. Dilo a la persona; no hay forma de enviar.
+- Varias tareas externas entregadas: hay una opción por tarea; muestra cuál es cada una antes de elegir.
+- Si el bot está caído, silenciado o pausado, corrige eso primero y vuelve a evaluar.
+
+## No hacer
+
+- Retomar sin leer el chat.
+- Elegir un nodo a ojo cuando hay una recomendada.
+- Usar `allowRepeat` sin que la persona lo haya confirmado.
+- Retomar con una persona atendiendo.
+- Confundir `close_conversation` con continuar el flujo.
+- Reintentar en bucle ante un error.
+- Ocultar un aviso (cobro abierto, tarea pendiente, pago en revisión) para que la retomada parezca segura.
