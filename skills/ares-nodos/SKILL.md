@@ -26,7 +26,7 @@ Un flujo es un grafo: **nodos** unidos por **conexiones**. Cada conexión sale d
 | Esperar texto libre | `wait_reply`                             | Espera lo que escriba la persona         |
 | IA                  | `ai_checkpoint`, `ai_generate`           | La IA conversa o genera texto e imágenes |
 | Decidir sin IA      | `condition`                              | Bifurca por etiquetas, etapa o variables |
-| Efectos             | `tag_action`, `capi_event`, `clear_vars` | Etiquetan, reportan, borran, y siguen    |
+| Efectos             | `tag_action`, `capi_event`, `clear_vars`, `set_vars` | Etiquetan, reportan, borran, calculan, y siguen |
 | Cobro               | `wait_payment`                           | Esperan un comprobante y lo validan      |
 | Cierre              | `handoff_agent`                          | Pasan la conversación al equipo          |
 
@@ -137,6 +137,13 @@ Un flujo es un grafo: **nodos** unidos por **conexiones**. Cada conexión sale d
 - **Hace:** deja vacías las variables de `vars` (nombres sin `var.`) y sigue por `next`. No escribe nada a la persona.
 - **Úsalo para:** empezar un pedido nuevo en el mismo chat (un segundo producto personalizado) sin heredar datos del anterior. Ponlo antes de volver a preguntar. Para reemplazar un dato no hace falta: `capture` y `choice` sobrescriben.
 - **Ojo:** elige solo datos que el flujo vuelve a pedir después; lo que borres y no se repregunte queda sin valor. Sin variables elegidas no se publica.
+
+### `set_vars`: guardar o calcular variables
+
+- **Hace:** corre de 1 a 10 filas en orden y guarda `var.*` (todo o nada). Cada fila: `set` (valor fijo), `formula` (cálculo), `add` (sumar o restar; vacía cuenta 0), `copy` (copiar otra referencia) o `clear` (vaciar). `only_if_empty` evita pisar un dato con valor. Sigue por `next`; si algo no se puede calcular sale por `error`. No escribe a la persona.
+- **Úsalo para:** contar (`add` 1), calcular unidades con pagos validados (`ENTERO(pago.total_validado.COP / 50000)`), lo que falta (`MAX(0; 10 - var.cupos)`) o fijar un dato sin preguntarlo (`set` con `only_if_empty`).
+- **Fórmulas:** números, `+ - * /`, paréntesis y `ENTERO`, `TECHO`, `ABS`, `REDONDEAR(x; d)`, `MIN`, `MAX`. Argumentos con `;` (nunca coma). Referencias solo `var.x`, `pago.ultimo.monto`, `pago.cantidad`, `pago.total_validado.COP`. Números como en las condiciones: `5.000` = 5000, `5,5` = 5.5; sin puntos de miles en dudas, escribe `50000`. Nada de `[Nombre]`.
+- **Ojo:** conecta `error` a un rescate; sin esa salida la conversación pasa a una persona. Falta un dato, dividir por cero o un valor que no es número: sale por `error` y no se guarda nada (nunca un 0). `recipe` es opcional y solo lo usa el panel.
 
 ### `capi_event` — avisar a Meta que pasó algo valioso
 
