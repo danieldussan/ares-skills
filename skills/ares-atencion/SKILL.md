@@ -35,6 +35,8 @@ Estas tools escriben a clientes reales de WhatsApp. Las que escriben requieren r
 
 Es una conversación en `revision_manual` o `revision_agente` donde el cliente escribió después de la última vez que una persona atendió. **Solo una persona la apaga**: responder con `send_message` o desde el panel, escribir desde el teléfono del bot, o `resolve_attention`. Los envíos automáticos no la apagan (flujo, IA, sistema, remarketing), tampoco lo que entrega `complete_external_task`, aunque llegue tarde. Si el cliente vuelve a escribir, queda pendiente otra vez.
 
+Motivos de traspaso (`handoff_reason`) que nacen de flujos con preguntas o tareas largas: `stale_click` (el cliente pulsó un botón viejo, de antes de un cobro o una tarea: no se retomó, una persona decide), `stale_step` (se descartó un paso programado tras una entrega: usa «Continuar») y `continuation_skipped` o `continuation_failed` (la continuación automática tras una entrega tardía no ocurrió o falló). Además, la marca de entrega `external_task_late` («Tarda más de lo prometido») indica que una tarea pasó el tiempo prometido y el chat sigue esperando en el nodo.
+
 `handoff_reason` dice por qué pasó a una persona:
 
 | Código                | Motivo                                        |

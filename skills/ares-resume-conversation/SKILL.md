@@ -17,6 +17,14 @@ description: Usa esta skill cuando debas retomar el flujo de una conversación q
 6. Llama `continue_flow` con el `stateToken` recién leído, el `optionId` elegido y, si aplica, `allowRepeat` y `reason`. Si responde `state_changed`, vuelve al paso 1: no reintentes a ciegas.
 7. Informa siempre qué hiciste: la opción, cuántos mensajes, y que `started` NO significa entregado (revisa después con `get_conversation_messages`). `queued` es una tarea externa en cola.
 
+## Continuación automática tras una entrega tardía
+
+Cuando una tarea externa vencida recibe su entrega completa, la plataforma continúa el flujo sola por «ok» si es seguro (el nodo la desactiva con `continue_on_late_delivery`; el agente que entrega puede mandar `continue: "never"`). Antes de usar `continue_flow` en un chat así, mira `get_external_task`: su `continuation` dice `continued`, `queued`, `skipped` (con `reason`) o `failed`.
+
+- `continued` o `queued`: no uses `continue_flow`, ya está hecho o en curso.
+- `skipped`: no continuó porque no era seguro (`not_ready`, `client_moved_on`, `human_attention`, `window_expired`, `channel_blocked`, `bot_muted`). Resuelve la causa y vuelve a llamar a la entrega con `continue: "auto"`, o usa `continue_flow` si la persona lo confirma.
+- `failed`: se agotaron los reintentos o falló tras enviar algo. Revisa con `get_conversation_messages` qué recibió el cliente antes de continuar a mano.
+
 ## Errores
 
 `state_changed` (la conversación cambió: relee), `human_attending`, `blocked:<motivo>` (bot silenciado, pausado, bloqueado o caído, ventana vencida, flujo archivado o inactivo, sin flujo, organización suspendida), `task:<motivo>` (la tarea externa no se puede continuar), `repeats_need_reason`, `rate_limited` (una retomada por conversación cada 5 minutos: espera, no insistas), `not_found`, `forbidden` (solo propietario o administrador).
