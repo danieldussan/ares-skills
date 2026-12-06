@@ -28,6 +28,8 @@ Estas tools escriben a clientes reales de WhatsApp. Las que escriben requieren r
 3. **Resuelve cada fila** según `kinds`:
    - `reply` («Te toca»): lee con `get_conversation_messages { conversationId, order: "desc" }` (los últimos mensajes primero) y responde con `send_message`, o usa `resolve_attention` si no requiere respuesta.
    - `payment`: revísalo con `get_payments` (`state: "pending_manual_review"`). Validarlo o rechazarlo lo hace una persona en el panel.
+     - **Motivo de datos:** si el comprobante no coincidió con los datos esperados (destinatario, cuenta…), `receipt_check.data.reason` en `get_payments` dice por qué en palabras («Se esperaba titular "X"; se leyó "Y"»). «No legible» y «Sin confirmar» no significan fraude: pide otra foto o revisa a mano.
+     - **Abono abierto:** un pago `partial` es un abono de una venta sin cerrar. `get_payments({conversationId})` trae `balances[]` (esperado, abonado, faltante). Decide: rechazar el abono (`set_payment_state` con `rejected`), esperar a que complete el saldo, o cerrar con lo recibido con `settle_partial_payments` (exige `confirm: true`; la venta queda por menos que el precio).
    - `delivery`: entrega lo que falta y quita la marca con `clear_delivery_issue`.
 4. **Siguiente página:** repite el mismo `kind` y pasa `nextCursor.at` como `cursorAt` y `nextCursor.id` como `cursorId`, hasta que `nextCursor` sea `null`.
 
