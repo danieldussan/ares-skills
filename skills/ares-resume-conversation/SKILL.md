@@ -25,9 +25,21 @@ Cuando una tarea externa vencida recibe su entrega completa, la plataforma conti
 - `skipped`: no continuó porque no era seguro (`not_ready`, `client_moved_on`, `human_attention`, `window_expired`, `channel_blocked`, `bot_muted`). Resuelve la causa y vuelve a llamar a la entrega con `continue: "auto"`, o usa `continue_flow` si la persona lo confirma.
 - `failed`: se agotaron los reintentos o falló tras enviar algo. Revisa con `get_conversation_messages` qué recibió el cliente antes de continuar a mano.
 
+## Dejar esperando sin repetir
+
+Usa la opción `wait:<nodeId>` cuando el bot se rindió en una espera o la conversación está en revisión y debe volver a esperar: un dato (`capture` agotado), la respuesta de un botón, la IA o el comprobante (devolver a «esperando pago»).
+
+- NO envía el texto del nodo; reinicia intentos, agenda su recordatorio y saca la conversación de revisión y a la persona que la atiende (avísale antes a quien te lo pide).
+- `warnings`: `validated_payment` (el próximo comprobante distinto será una venta nueva), `payment_in_review`, `person_attending`. Muéstralos antes.
+- `lastSentAt: null` = el cliente nunca vio ese paso: manda `message` con lo que debe leer.
+- `scheduled_pending`: ANTES de armar muestra a la persona `situation.scheduled` (qué es y, si trae `label`, a qué paso va). Armar solo reemplaza los de tipo `timer` (recordatorio, rendirse, vencimientos); `payment_delivery` (entrega de un pago), `delivery`, `advance` y `other` saldrán igual después, y ella decide si arma ahora. `scheduledKnown: false` = no se pudo leer todo: dilo, puede haber más de lo que ves.
+- `status: "armed_partially"`: la espera quedó, pero `warning` dice qué revisar. Muéstraselo; no vuelvas a armar sin leer de nuevo las opciones.
+- `message` es opcional y sale después de armar. Con la ventana vencida solo falla ese mensaje (`blocked:window_expired`).
+- No se arman `confirm_vars`, `remarketing_template`, `external_task`, `ai_generate` ni el cobro por Xpag: no son una espera simple del cliente.
+
 ## Errores
 
-`state_changed` (la conversación cambió: relee), `human_attending`, `blocked:<motivo>` (bot silenciado, pausado, bloqueado o caído, ventana vencida, flujo archivado o inactivo, sin flujo, organización suspendida), `task:<motivo>` (la tarea externa no se puede continuar), `repeats_need_reason`, `rate_limited` (una retomada por conversación cada 5 minutos: espera, no insistas), `not_found`, `forbidden` (solo propietario o administrador).
+`state_changed` (la conversación cambió: relee), `human_attending` (no aplica a `wait:`), `blocked:<motivo>` (bot silenciado, pausado, bloqueado o caído, ventana vencida, flujo archivado o inactivo, sin flujo, organización suspendida, sin destinatario, `node_not_armable`), `task:<motivo>` (la tarea externa no se puede continuar), `arm_failed` (no se armó; nada cambió, reintenta), `armed_partially` como error (salió de revisión pero el paso no quedó guardado: relee y vuelve a dejarla esperando ahí), `repeats_need_reason`, `busy` (el bot está respondiendo a esa persona: reintenta en unos segundos), `invalid_message` (`message` vacío, de más de 4096 caracteres o sin `wait:`), `rate_limited` (una retomada por conversación cada 5 minutos: espera, no insistas), `not_found`, `forbidden` (solo propietario o administrador).
 
 ## Casos límite
 
