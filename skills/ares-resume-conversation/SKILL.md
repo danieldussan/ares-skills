@@ -19,7 +19,7 @@ description: Usa esta skill cuando debas retomar el flujo de una conversación q
 
 ## Continuación automática tras una entrega tardía
 
-Cuando una tarea externa vencida recibe su entrega completa, la plataforma continúa el flujo sola por «ok» si es seguro (el nodo la desactiva con `continue_on_late_delivery`; el agente que entrega puede mandar `continue: "never"`). Antes de usar `continue_flow` en un chat así, mira `get_external_task`: su `continuation` dice `continued`, `queued`, `skipped` (con `reason`) o `failed`.
+Cuando una tarea externa vencida recibe su entrega completa, la plataforma continúa el flujo sola por «ok» si es seguro (el nodo la desactiva con `continue_on_late_delivery`; el agente que entrega puede mandar `continue: "never"`). Si lo que bloquea al cliente es un pago en revisión (`get_payments` con `pending_manual_review`, o validado sin continuar), no uses `continue_flow`: usa `preview_payment` y, si trae `force` disponible, `set_payment_state` con `forceContinue: true` y `forceFingerprint` tras la confirmación de la persona (ver `ares-atencion`); ese camino va por el candado del contacto y deja el pago marcado como continuado. Antes de usar `continue_flow` en un chat así, mira `get_external_task`: su `continuation` dice `continued`, `queued`, `skipped` (con `reason`) o `failed`.
 
 - `continued` o `queued`: no uses `continue_flow`, ya está hecho o en curso.
 - `skipped`: no continuó porque no era seguro (`not_ready`, `client_moved_on`, `human_attention`, `window_expired`, `channel_blocked`, `bot_muted`). Resuelve la causa y vuelve a llamar a la entrega con `continue: "auto"`, o usa `continue_flow` si la persona lo confirma.
