@@ -170,9 +170,9 @@ Un flujo es un grafo: **nodos** unidos por **conexiones**. Cada conexión sale d
 - **Salidas:** `yes`, `no` y `unclear`; esta última debe llegar a un `handoff_agent` (directo o por más pasos).
 - **Ojo:** es el más estricto al validar: plantilla inexistente, no aprobada o sin exactamente dos botones bloquea publicar.
 
-### `handoff_agent` — pasar al equipo
+### `handoff_agent` — pasar a tu equipo
 
-- **Hace:** entrega la conversación a una persona del equipo, con una nota interna opcional; etapa `revision_manual` (por defecto) o `revision_agente`.
+- **Hace:** entrega la conversación a una persona del equipo, con una nota interna opcional. El bot deja de responder y de avanzar en esa conversación. Ya no hay selector de etapa: el `stage` de los flujos viejos se acepta y se ignora (siempre queda en «Tu equipo»). Para devolverla al bot usa `close_conversation`.
 - **Úsalo para:** cerrar cualquier salida de «no puedo resolver esto».
 - **Salidas:** ninguna: es terminal.
 
