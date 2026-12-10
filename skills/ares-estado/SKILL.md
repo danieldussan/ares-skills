@@ -50,6 +50,8 @@ Devuelve las ventas validadas de hoy en la zona horaria de la organización. Si 
 
 ## Bots (`get_whatsapp_instance_status`)
 
+Para saber si pueden enviar basta `compact: true`.
+
 Por cada bot: nombre (`label`), si está activo, su flujo, la calidad (`quality_rating`), el límite de mensajería (`messaging_limit_tier`), cuándo se revisó la calidad y su número. No trae tokens ni secretos.
 
 - Calidad baja o límite bajo: avisa a la persona; puede frenar envíos.

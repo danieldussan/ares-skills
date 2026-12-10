@@ -11,7 +11,7 @@ Para saber qué hace cada nodo y cómo se conectan, usa la skill `ares-nodos`; p
 
 ## Orden de trabajo (siempre)
 
-1. `list_flows` y `get_flow` (incluye `settings` del flujo): entiende el flujo antes de tocarlo.
+1. `list_flows` (acepta `search` y `activeOnly`) y `get_flow` (incluye `settings` del flujo): entiende el flujo antes de tocarlo. Para cuidar tu contexto empieza con `view: "summary"` y pide solo los `nodeIds` que vas a leer.
 2. `describe_node_types`: llámala ANTES de armar un nodo; trae el `config` exacto de cada tipo y qué bloquea publicar.
 3. `describe_prompt_layers`: llámala ANTES de escribir o corregir cualquier instrucción de IA.
 4. `edit_flow` (o `create_draft` + `edit_draft`) para nodos y `update_flow_settings` para los ajustes del flujo: nunca edites producción directo; todo pasa por un borrador.

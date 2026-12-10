@@ -9,7 +9,7 @@ description: Usa esta skill cuando debas retomar el flujo de una conversación q
 
 ## Procedimiento
 
-1. Llama SIEMPRE `get_resume_options` y `get_conversation_messages` (últimos primero). Lo que el cliente REALMENTE recibió manda sobre el recorrido: el recorrido puede faltar o no anotar el primer nodo de un arranque manual.
+1. Llama SIEMPRE `get_resume_options` y `get_conversation_messages` (últimos primero; ambas aceptan `compact: true`). Lo que el cliente REALMENTE recibió manda sobre el recorrido: el recorrido puede faltar o no anotar el primer nodo de un arranque manual.
 2. Muestra a la persona, en pocas líneas: dónde está el cliente, qué mensajes ya recibió, qué enviaría cada opción (`sends.texts`, cuántos mensajes, pausas, pasos automáticos y dónde se detiene), qué repetiría (`repeats`) y los avisos de la situación: `pendingTasks`, `paymentsToReview`, `pendingDeliveries` y la pregunta o espera abierta (`open`). Di claramente qué NO se enviará.
 3. Si el cliente dejó una pregunta sin atender, respóndela antes con `send_message`.
 4. Si `humanAttending` es verdadero: no retomes. Solo si corresponde, `close_conversation` (equivale a «Reanudar bot»; NO continúa el flujo) y vuelve al paso 1.

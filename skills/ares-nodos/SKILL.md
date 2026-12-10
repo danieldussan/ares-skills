@@ -183,8 +183,9 @@ Un flujo es un grafo: **nodos** unidos por **conexiones**. Cada conexión sale d
 3. `edit_flow` con `graphOps`. Las operaciones son:
    - `{ "op": "add_node", "tempId": "n1", "type": "message", "config": {…}, "positionX": 0, "positionY": 0 }`
    - `{ "op": "add_edge", "tempId": "e1", "fromNodeId": "n1", "fromHandle": "next", "toNodeId": "n2" }` (opcional `delaySeconds`)
+   - `patch_node` solo cambia las claves de `config` que mandas; una lista (`messages`, `faq_pairs`, `options`, `rules`) va completa. Para quitar claves, `"replace": true` con el config entero.
    - `{ "op": "patch_node", "nodeId": "…", "config": {…} }`, `{ "op": "delete_node", "nodeId": "…" }`, `{ "op": "delete_edge", "edgeId": "…" }`, `{ "op": "patch_edge", "edgeId": "…", "delaySeconds": 5 }`, `{ "op": "move_node", "nodeId": "…", "positionX": 0, "positionY": 0 }`
-   - Un `add_edge` del mismo lote puede usar el `tempId` de un `add_node` anterior. Si dudas de la forma, manda `graphOps: []` primero y revisa con `get_flow`.
+   - Un `add_edge` del mismo lote puede usar el `tempId` de un `add_node` anterior. La forma de todas las operaciones está en la descripción de `graphOps`.
 4. Posiciones: puedes omitirlas. Si un nodo agregado o movido queda encimado, el servidor ordena el flujo (responde `arranged`; relee `get_flow`). Manda nodos y conexiones en el mismo lote; si usaste varios lotes, o la persona pide ordenarlo, llama `arrange_flow` (solo cambia posiciones, en el borrador).
 5. Escribe cada texto con las palabras exactas de la persona; nunca dejes marcadores como «TODO» o «texto aquí».
 6. `get_flow` y cuenta los nodos contra tu lista. Luego `validate_flow`, `simulate_flow`, `diff_flow` y `publish_flow` (ver `ares-flujos`).
