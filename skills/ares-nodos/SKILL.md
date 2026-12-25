@@ -53,6 +53,7 @@ Un flujo es un grafo: **nodos** unidos por **conexiones**. Cada conexión sale d
 - **Úsalo para:** alternativas de negocio («plan mensual», «plan anual», «no me interesa»).
 - **Guardar la respuesta:** `save_var` (nombre sin `var.`) deja en `var.<nombre>` el texto del botón elegido o, si nada coincide, lo que escribió la persona. Sin `save_var` la respuesta no se guarda ni llega a una «Tarea externa».
 - **Entender lo que escribe (`ai_understand`, solo con `save_var`):** un botón o la opción escrita exacta valen sin IA; lo demás lo juzga la IA de la organización. Una respuesta propia se guarda y sale por `own_answer`; una duda se contesta sin guardar nada; si es ambiguo o la IA no responde, tampoco guarda. `answer_rule` (hasta 300 caracteres) dice qué cuenta como respuesta y `max_retries` (0 a 5, por defecto 2) cuántas veces insiste.
+- **Responder escribiendo (`written`):** la pregunta sale sin botones; cada opción agrupa respuestas en `values` (hasta 30 salidas y 300 valores), se guarda el valor y una respuesta fuera de la lista sale por `own_answer`.
 - **Salidas:** una por opción (el id es el slug de la etiqueta), `unclear` (sin `ai_understand`, siempre conectada) y `no_response` (si fijas tiempo de espera). Con `ai_understand` se suman `own_answer` («Respondió con sus palabras · se guardó su texto») y `unclear` pasa a ser «Necesita ayuda»: se usa al agotar intentos y, sin conectar, la conversación pasa a una persona.
 
 ### Media en los nodos
@@ -124,7 +125,7 @@ Un flujo es un grafo: **nodos** unidos por **conexiones**. Cada conexión sale d
 
 - **Hace:** evalúa reglas en orden; la primera que se cumple gana y sale por la salida con el id de esa regla. Si ninguna se cumple, sale por `fallback` (obligatorio conectarlo).
 - **Úsalo para:** decidir con datos sin gastar IA. Lee, no modifica (`tag_action` es el que escribe).
-- **Reglas posibles:** por etiqueta del contacto, por etapa de la conversación, o por variables: monto o moneda de un pago (`pago.ultimo.monto`, `pago.ultimo.moneda`), cantidad de pagos (`pago.cantidad`), total validado por moneda, nombre del contacto. Con operadores de texto y numéricos.
+- **Reglas posibles:** por etiqueta del contacto, por etapa de la conversación, o por variables: monto o moneda de un pago (`pago.ultimo.monto`, `pago.ultimo.moneda`), cantidad de pagos (`pago.cantidad`), total validado por moneda, nombre del contacto. Con operadores de texto y numéricos; `in` («es uno de») compara contra una lista separada por comas.
 - **Ojo:** si usas variables de un `wait_payment` concreto, indica cuál con `source_payment_key`. Una variable sin dato hace falsa su condición.
 
 ### `tag_action` — poner o quitar una etiqueta
