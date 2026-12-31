@@ -21,6 +21,8 @@ Las pestañas del panel son «Conversación» («Misión», «Preguntas frecuent
 
 Para el flujo completo (borrador, diff, versiones), usa la skill `ares-flujos`.
 
+**Borrar una utilidad:** `delete_utility` actúa al instante sobre el flujo vivo y los nodos que la tenían dejan de poder usarla. Di qué nodos la usan, pide el sí y recién entonces manda `confirm: true`. Si luego hace falta, se crea de nuevo con `upsert_utility` y hay que volver a enlazarla.
+
 ## Reglas de calidad
 
 1. **Todo archivo, enlace o dato de pago sale por una utilidad.** Cada una con «¿Cuándo la usa la IA?» escrito como situación del cliente («Cuando pide el PDF o dice que no le llegó»), no como orden. La IA dispara una por turno y no tras un pago confirmado.

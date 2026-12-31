@@ -75,6 +75,13 @@ Motivos de traspaso (`handoff_reason`) que nacen de flujos con preguntas o tarea
 9. Fuera de las 24 horas de WhatsApp, Meta puede rechazar el envío; si falla, dilo tal cual y no reintentes en bucle.
 10. Lo que cambia o envía algo queda en la auditoría con la llave MCP usada.
 
+## Corregir o borrar un pago
+
+Lee primero el pago con `get_payments` y di a la persona cuál es (cliente, monto, moneda, estado). Exige rol de agente o superior.
+
+- **Monto o moneda mal leídos:** `edit_payment_amount`. Sirve también en un pago validado: cambia el valor de la venta en reportes, no la fecha, y no reenvía nada al cliente. Si la respuesta trae `capi_already_sent: true`, avisa que Meta conserva el valor anterior.
+- **Comprobante repetido:** `delete_payment`, uno por llamada. No hay forma de recuperarlo: pide el sí antes de llamar, porque un pago que no es venta se borra sin más preguntas. Una venta validada responde `confirm_sale_delete`: muestra qué se borraría y repite con `confirm: true` solo con un sí. La compra ya enviada a Meta no se retira, y si después se vuelve a validar se envía otra vez.
+
 ## Cómo responder a la persona
 
 Di qué hiciste en una línea («Envié el PDF de la guía a la conversación X y la dejé en revisión del agente») y qué falta, si algo falta. Si se rechazó un envío, explica el motivo (bot bloqueado, sin destinatario, archivo no válido).

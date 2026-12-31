@@ -19,6 +19,8 @@ description: Usa esta skill cuando debas retomar el flujo de una conversación q
 
 ## Continuación automática tras una entrega tardía
 
+**Corregir un dato guardado:** `set_conversation_vars` cambia variables `var.*` de un chat (un nombre mal escrito, una respuesta que no era el dato). Solo cambia el dato: no reenvía preguntas ni rehace muestras, y una tarea en curso conserva los datos con los que empezó. Muestra el valor actual y el nuevo, pide el sí y manda `expected` con el actual: si responde `expected_mismatch`, alguien lo cambió, vuelve a preguntar. Solo propietario o administrador.
+
 Cuando una tarea externa vencida recibe su entrega completa, la plataforma continúa el flujo sola por «ok» si es seguro (el nodo la desactiva con `continue_on_late_delivery`; el agente que entrega puede mandar `continue: "never"`). Si lo que bloquea al cliente es un pago en revisión (`get_payments` con `pending_manual_review`, o validado sin continuar), no uses `continue_flow`: usa `preview_payment` y, si trae `force` disponible, `set_payment_state` con `forceContinue: true` y `forceFingerprint` tras la confirmación de la persona (ver `ares-atencion`); ese camino va por el candado del contacto y deja el pago marcado como continuado. Antes de usar `continue_flow` en un chat así, mira `get_external_task`: su `continuation` dice `continued`, `queued`, `skipped` (con `reason`) o `failed`.
 
 - `continued` o `queued`: no uses `continue_flow`, ya está hecho o en curso.

@@ -11,7 +11,7 @@
     {
       "name": "ares-skills",
       "source": "./",
-      "description": "Skills para flujos, nodos, bots, estado, reportes y atención por MCP"
+      "description": "Skills para flujos, nodos, bots, estado, reportes, atención, Meta Ads y campañas por MCP"
     }
   ]
 }

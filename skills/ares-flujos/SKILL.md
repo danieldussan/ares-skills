@@ -25,6 +25,10 @@ Para saber qué hace cada nodo y cómo se conectan, usa la skill `ares-nodos`; p
 
 Las tools de escritura requieren rol propietario o administrador.
 
+## Galería de archivos
+
+`list_media` busca por nombre, tipo o etiqueta y devuelve los `id` y las etiquetas que existen. Para ordenar, `tag_media` agrega (`mode: "add"`, crea las que faltan) o quita (`remove`) etiquetas a varios archivos a la vez. Reutiliza las etiquetas existentes antes de inventar otras y di cuántos archivos vas a cambiar.
+
 ## Importar flujos
 
 No hay tool de MCP para importar: se hace en el dashboard, en la página de Flujos, con rol propietario o administrador.

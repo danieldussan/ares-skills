@@ -11,9 +11,7 @@
 
 ## Estructura
 
-- `skills/`: 9 carpetas con `SKILL.md` (ares-flujos, ares-nodos, ares-nodos-ia,
-  ares-bots, ares-estado, ares-reportes, ares-revision-ia, ares-tarea-externa,
-  ares-atencion). Generado desde `whatsapp-bot`; no editar aquí.
+- `skills/`: 14 carpetas con `SKILL.md` (ares-atencion, ares-bots, ares-campanas, ares-estado, ares-flujos, ares-meta, ares-meta-analisis, ares-nodos, ares-nodos-ia, ares-reportes, ares-resume-conversation, ares-revision-ia, ares-tarea-externa, ares-tarea-externa-guia). Generado desde `whatsapp-bot`; no editar aquí.
 - `VERSION`: versión publicada (semver).
 - `README.md`: guía de instalación y tabla de skills.
 - `AGENTS.md`: reglas para agentes que lean este repo.
