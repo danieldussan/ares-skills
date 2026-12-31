@@ -25,6 +25,15 @@ Para saber qué hace cada nodo y cómo se conectan, usa la skill `ares-nodos`; p
 
 Las tools de escritura requieren rol propietario o administrador.
 
+## Importar flujos
+
+No hay tool de MCP para importar: se hace en el dashboard, en la página de Flujos, con rol propietario o administrador.
+
+- **Desde el otro bot:** botón «Importar del otro bot». El token se saca en el otro bot, en Configuración > Herramientas MCP; solo se usa para leer y no se guarda. Hasta 10 flujos del mismo producto por vez (30 al día por organización). Llegan inactivos: revisa los avisos `[[REVISAR]]` y `[[COMPLETAR]]` y configura la frase de inicio antes de activar.
+- **Desde otra organización de Ares:** su propietario o administrador comparte el flujo con un link y tú lo importas. También llega inactivo.
+
+No pidas el token en el chat: la persona lo pega en el dashboard.
+
 ## Las tres capas de instrucciones de la IA
 
 Se suman, ninguna reemplaza a otra. Orden: organización → flujo → reglas fijas del sistema → nodo.

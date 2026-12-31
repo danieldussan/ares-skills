@@ -16,14 +16,14 @@ Requiere Node.js 22.20 o superior. El instalador oficial es el CLI de Vercel:
 # Ver qué hay antes de instalar
 npx skills add danieldussan/ares-skills --list
 
-# Instalar las 9 skills para tu usuario, en los agentes detectados
+# Instalar las 12 skills para tu usuario, en los agentes detectados
 npx skills add danieldussan/ares-skills -g --skill '*' -y
 
 # Elegir agentes concretos
 npx skills add danieldussan/ares-skills -g -a claude-code -a opencode -a codex -a cursor
 
 # Fijar una versión (recomendado en equipos)
-npx skills add danieldussan/ares-skills@v1.0.1 -g --skill '*' -y
+npx skills add danieldussan/ares-skills@v1.4.1 -g --skill '*' -y
 ```
 
 Actualizar:
@@ -60,6 +60,9 @@ las credenciales se gestionan en el dashboard de la plataforma.
 | `ares-nodos-ia` | Armar, mejorar o revisar el nodo «Agente de IA» y las utilidades del flujo. |
 | `ares-bots` | Conectar, revisar y diagnosticar bots de WhatsApp: estado, calidad, límite y caídas. |
 | `ares-estado` | Ver el estado de la operación: conversaciones por revisar, pagos y ventas de hoy. |
+| `ares-meta` | Cuentas de Ads, datasets y píxeles, WABA y por qué una venta no llega a Meta. |
+| `ares-resume-conversation` | Retomar el flujo de una conversación detenida o sin entrega. |
+| `ares-tarea-externa-guia` | Guía completa de la tarea externa: eventos, estados, plazos y entregables. |
 | `ares-reportes` | Reportes de ventas, conversión, gasto de anuncios y ROAS, con comparación de periodos. |
 | `ares-revision-ia` | Revisar cómo responde la IA de un flujo con conversaciones reales. |
 | `ares-tarea-externa` | Atender webhooks `external_task.created`, subir archivos y cerrar la tarea. |

@@ -40,6 +40,7 @@ La plataforma no puede crear un píxel web, y no encontramos forma de ligar por 
 
 1. `list_meta_datasets`: qué hay guardado y si está ligado (`events_as`: `messaging`, `website` o `unknown`; `unknown` es «no se pudo comprobar», no «no ligado»).
 2. `discover_meta_assets`: qué ve el token (sus WABA, el dataset de cada una y los píxeles).
+   - Si avisa «Meta no devolvió ninguna WABA para este token», la persona debe asignar la WABA a su usuario del sistema (Configuración del negocio → Usuarios del sistema → Agregar activos) o darte su ID para pasarlo como `wabaId`.
 3. `connect_meta_dataset`: solo con `wabaId` reutiliza o crea el de la WABA; con `datasetId` usa uno existente. Si ese dataset es el de su WABA, manda los dos ids: sin `wabaId` las ventas salen como website, los nodos de evento de Meta no se envían y no se puede corregir por MCP, solo en el dashboard.
 4. `connect_ads_account`, si falta la cuenta de Ads.
 5. `share_meta_dataset`: da a la cuenta de Ads acceso al dataset para optimizar.
