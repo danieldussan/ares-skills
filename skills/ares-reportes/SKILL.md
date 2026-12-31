@@ -11,7 +11,7 @@ Solo lectura y abierta a cualquier rol. Para el estado de este momento usa `ares
 
 - `get_reports_kpis` con `from` y `to` (`AAAA-MM-DD`, en la zona horaria de la organización). Sin fechas toma los últimos 30 días. Son los mismos números que la página Reportes.
 - `get_daily_stats`: solo las ventas de hoy.
-- `get_payments` con `state: "validated"` y rango de fechas: para ver las ventas una por una (por ejemplo, por flujo con `flowId`).
+- `get_payments` con `state: "validated"` y rango de fechas: para ver las ventas una por una (por ejemplo, por flujo con `flowId`). Usa `compact: true`: trae monto, moneda, fecha, flujo y persona sin el resto.
 - `list_flows`: para nombrar los flujos que aparezcan en los datos.
 
 ## Qué significa cada número de `get_reports_kpis`

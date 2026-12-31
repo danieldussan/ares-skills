@@ -33,6 +33,8 @@ Cuerpo de `external_task.created`:
 | `vars` | Copia de las variables con valor de ESE pedido (las vacías no se envían) |
 | `payment {id,amount,currency,validated_at}` o `null` | El último pago validado |
 
+La URL de una foto capturada es pública (no pide sesión) y deja de funcionar unos 3 días después de que la persona la envió: descárgala al recibir el webhook.
+
 Cada envío (creación, reintento automático y recordatorio) deja una nota interna en el chat de la conversación con el resultado, el id de la tarea, el plazo y los datos exactos que viajaron; no incluye la firma ni la ruta de tu URL. Es lo primero que hay que mirar para diagnosticar.
 
 Responde **2xx de inmediato** y trabaja después. Otra respuesta (o un error de red tras un reintento) marca la tarea como fallida. Las claves nuevas (`promised_at`, `hard_expires_at`, `deliverables`) se pueden ignorar sin romper nada.
@@ -117,7 +119,7 @@ Todo se configura en el nodo y es opcional:
 
 - Hasta 15 archivos y 15 mensajes por llamada. Texto ≤ 4096, `caption` ≤ 1024, `filename` ≤ 200. Hasta 20 `vars` (nombre `^[a-z][a-z0-9_]{0,39}$`, valor ≤ 1000). `errorNote` ≤ 500.
 - Imagen jpeg, png o webp: 10 MB. Video mp4: 50 MB (16 MB en un bot de Meta Cloud). Audio mpeg, ogg o mp4: 16 MB. Documento pdf: 50 MB. El contenido real se comprueba contra su `mimeType`.
-- Los archivos subidos duran 3 días.
+- Los archivos subidos duran 5 días.
 - Si la conversación ya avanzó (la tomó una persona, cambió de flujo), la respuesta es `discarded`: usa `send_message` si aún quieres escribirle.
 - Si no puedes producir el pedido, cierra con `outcome: "error"` y una `errorNote` clara: el flujo sale por «Error».
 - Si falla el envío de lo que entregaste, el chat queda con entrega fallida: reintenta con `retry_external_task_delivery` (revisa antes `can_send` del bot) y no lo regeneres ni lo mandes a mano. Un entregable `doubtful` lo decide una persona.

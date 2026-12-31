@@ -25,7 +25,7 @@ Un flujo es un grafo: **nodos** unidos por **conexiones**. Cada conexión sale d
 | Revisar el pedido   | `confirm_vars`                           | Muestra un resumen y deja corregirlo     |
 | Esperar texto libre | `wait_reply`                             | Espera lo que escriba la persona         |
 | IA                  | `ai_checkpoint`, `ai_generate`           | La IA conversa o genera texto e imágenes |
-| Decidir sin IA      | `condition`                              | Bifurca por etiquetas, etapa o variables |
+| Decidir sin IA      | `condition`, `random_split`              | Bifurca por datos o reparte al azar      |
 | Efectos             | `tag_action`, `capi_event`, `clear_vars`, `set_vars` | Etiquetan, reportan, borran, calculan, y siguen |
 | Cobro               | `wait_payment`                           | Esperan un comprobante y lo validan      |
 | Cierre              | `handoff_agent`                          | Pasan la conversación al equipo          |
@@ -119,7 +119,7 @@ Un flujo es un grafo: **nodos** unidos por **conexiones**. Cada conexión sale d
 - **Salidas:** `ok`, `error` y `timeout`; hablan de la **creación**. `ok`: todo creado y enviado. `error`: no se pudo crear. `timeout`: no se creó a tiempo. Conecta siempre `error` y `timeout`: sin conectar, la conversación pasa a revisión del equipo con una nota del motivo y queda marcada como entrega fallida. Si falla el **envío** de lo ya creado no sigue ninguna salida: entrega fallida, pasa a una persona (sin texto al cliente) y ella usa «Reintentar», que no reanuda el flujo.
 - **Ajustes clave:** `webhook_url` (https), `wait_message` (aviso mientras espera, admite `{{var.*}}`), `timeout_minutes` (tiempo prometido, 1-240, por defecto 10), `hard_limit_hours` (límite para entregar, 1-48, por defecto 24), `busy_notice` y `busy_message` (qué responder si la persona escribe mientras espera). Opcionales: `busy_late_message` y `customer_notice_on_promised` (aviso al pasar el prometido), `team_alert_after_messages` y `team_alert_on_promised` (aviso al equipo), `webhook_resend_on_promised`, `deliverables` (hasta 15 `{ id, label, type, required }`) y `continue_on_late_delivery` (por defecto sí: una entrega tardía completa continúa sola por `ok`). Sin salidas nuevas. Ojo: todo nodo, también los existentes, sale por `timeout` al límite de 24 h y no a los `timeout_minutes`.
 - **Pedidos en orden:** el chat espera en el nodo hasta entregar el pedido actual. Para varios pedidos con un pago, cuenta con `set_vars`: tras el pago `cupos = MAX(1; 1 + ENTERO((pago.total_validado.COP - <precio1>) / <precio_adicional>))`; tras confirmar datos `pedidos = 0` (`only_if_empty`) y `n_pedido = var.pedidos + 1`; tras `ok` `pedidos = MAX(var.pedidos; var.n_pedido)`; una `condition` `var.pedidos < {{var.cupos}}` repite el ciclo (`clear_vars` y volver a pedir los datos) y `fallback` ofrece otro pago. `error`, `timeout` y el error de `set_vars` van a `handoff_agent`.
-- **Ojo:** el secreto del webhook se genera en Ajustes → Integraciones (solo owner/admin, se muestra una vez). Los archivos subidos viven 3 días. Al compartir un flujo se quita la URL del webhook. Cómo debe responder el agente: skill `ares-tarea-externa`; guía completa para integradores: `ares-tarea-externa-guia`.
+- **Ojo:** el secreto del webhook se genera en Ajustes → Integraciones (solo owner/admin, se muestra una vez). Los archivos subidos viven 5 días. Al compartir un flujo se quita la URL del webhook. Cómo debe responder el agente: skill `ares-tarea-externa`; guía completa para integradores: `ares-tarea-externa-guia`.
 
 ### `condition` — bifurcación sin IA
 
@@ -127,6 +127,12 @@ Un flujo es un grafo: **nodos** unidos por **conexiones**. Cada conexión sale d
 - **Úsalo para:** decidir con datos sin gastar IA. Lee, no modifica (`tag_action` es el que escribe).
 - **Reglas posibles:** por etiqueta del contacto, por etapa de la conversación, o por variables: monto o moneda de un pago (`pago.ultimo.monto`, `pago.ultimo.moneda`), cantidad de pagos (`pago.cantidad`), total validado por moneda, nombre del contacto. Con operadores de texto y numéricos; `in` («es uno de») compara contra una lista separada por comas.
 - **Ojo:** si usas variables de un `wait_payment` concreto, indica cuál con `source_payment_key`. Una variable sin dato hace falsa su condición.
+
+### `random_split`: «Reparto al azar»
+
+- **Hace:** reparte a las personas entre 2 y 10 caminos (`exits`: `{ id, label, percent }`; los porcentajes suman 100). El `id` de cada camino es el `from_handle` de su conexión; no hay salida `next`. No escribe nada a la persona.
+- **Úsalo para:** probar variantes, por ejemplo «Con audio» 50 y «Con video» 50. Con `save_var` (sin `var.`) guarda el nombre del camino para usarlo después.
+- **Ojo:** la misma conversación sale siempre por el mismo camino. Borrar la conversación, o abrir otra sesión de `simulate_flow`, vuelve a sortear. Cambiar porcentajes mueve a parte de la gente. Un camino con 0 % no recibe a nadie; uno con porcentaje y sin conectar termina el flujo ahí.
 
 ### `tag_action` — poner o quitar una etiqueta
 
@@ -151,7 +157,7 @@ Un flujo es un grafo: **nodos** unidos por **conexiones**. Cada conexión sale d
 
 - **Hace:** reporta un evento de mensajería (`LeadSubmitted`, `QualifiedLead`, `InitiateCheckout`, `ViewContent`, `AddToCart`) para quien llegó por un anuncio, y sigue por `next`. Una vez por persona, flujo y evento.
 - **Úsalo para:** marcar el momento valioso (interesada, calificada, a punto de pagar). `Purchase` no se elige aquí: lo envía la plataforma al validar el pago.
-- **Ojo:** colócalo DESPUÉS de una respuesta de la persona; al inicio contaría cada conversación como lead. Solo sale si hay clic de anuncio y un dataset ligado; en el simulador nunca envía.
+- **Ojo:** colócalo DESPUÉS de una respuesta de la persona; al inicio contaría cada conversación como lead. Necesita clic de anuncio y un dataset con la WABA guardada (tu cuenta de WhatsApp o de mensajes dentro del Business Manager de Meta); sin eso el evento no se envía. Si ese dataset no está ligado a la WABA, Meta lo rechaza y se reenvía como website, que no cuenta para optimizar mensajes; tras ese rechazo los siguientes salen directo como website durante una hora. Para conectar ese dataset usa la skill `ares-meta`. En el simulador nunca envía.
 
 ### `wait_payment` — esperar y validar un comprobante
 

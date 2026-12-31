@@ -41,6 +41,7 @@ Todas las tools de esta skill son de lectura: sirven a cualquier rol y no cambia
 
 - `state`: `pending_manual_review` (esperan a una persona), `validated` (venta), `rejected`.
 - Filtros: `flowId`, `instanceId`, `from` y `to` (fecha `AAAA-MM-DD`), `phone`, `page` y `pageSize` (máximo 100), `sortBy`, `sortDir`.
+- Para repasar o sumar muchos pagos usa `compact: true`: filas cortas, sin imagen ni evaluación del comprobante. Para revisar un pago concreto, pídelo sin `compact`.
 - Solo una venta cuenta como ingreso si está `validated`. Un pago sin `amount` no se puede sumar: dilo, no lo cuentes como cero.
 - Los montos vienen en la moneda de cada pago; no los sumes entre monedas distintas. Para totales convertidos usa `get_daily_stats` o `get_reports_kpis`.
 

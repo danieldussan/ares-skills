@@ -15,6 +15,8 @@ Esta skill es el resumen operativo. La guía completa (plazos, avisos, entregabl
 
 Cuerpo: `event` (`external_task.created`), `task_id`, `created_at`, `expires_at`, `flow {id,name}`, `node_id`, `conversation_id`, `bot_id`, `contact {phone}`, `vars` (variables con valor: de «Capturar datos», «Opciones» con respuesta guardada y «Generar con IA»; las vacías no se envían) y `payment {id,amount,currency,validated_at}` o `null`.
 
+La URL de una foto capturada es pública (no pide sesión) y deja de funcionar unos 3 días después de que la persona la envió: descárgala al recibir el webhook.
+
 Responde **2xx de inmediato** y trabaja después. Cualquier otra respuesta (o un error de red tras un reintento) marca la tarea como fallida y el flujo sale por «error». Si ya recibiste ese `task_id`, ignóralo.
 
 ## 2. Verifica la firma
@@ -78,4 +80,4 @@ Con `deliver_external_task_items` entregas por entregable (parcial, tardía o ex
 
 ## 7. Archivos
 
-Los archivos subidos viven 3 días y solo sirven para esa tarea. No uses la galería de medios: no hace falta y no se mezcla con este flujo. Nunca guardes ni registres las URLs firmadas.
+Los archivos subidos viven 5 días y solo sirven para esa tarea. No uses la galería de medios: no hace falta y no se mezcla con este flujo. Nunca guardes ni registres las URLs firmadas.
